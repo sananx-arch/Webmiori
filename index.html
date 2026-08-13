@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🎨 miori studio</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Mitr', 'sans-serif'],
+                        cute: ['Mitr', 'sans-serif'],
+                    },
+                    colors: {
+                        p_bg: '#fff8f3',
+                        p_card_main: '#fbb6c4',
+                        p_card_light: '#fae9d7',
+                        p_card_dark: '#e08f9f',
+                        p_white_glow: '#ffffff',
+                        p_text: '#8a5b65'
+                    },
+                    boxShadow: {
+                        'pop': '4px 4px 0px rgba(224, 143, 159, 0.25)',
+                        'pop-hover': '6px 6px 0px rgba(224, 143, 159, 0.35)',
+                        'glow': '0 0 15px rgba(255, 255, 255, 0.8)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #f7dcd6;
+            display: flex;
+            justify-content: center;
+            color: #8a5b65;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 430px;
+            min-height: 100vh;
+            background-color: #fff8f3;
+            background-image: radial-gradient(#fae9d7 1.5px, transparent 1.5px);
+            background-size: 20px 20px;
+            position: relative;
+            overflow-x: hidden;
+            box-shadow: 0 0 30px rgba(224, 143, 159, 0.3);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(3deg); }
+        }
+        @keyframes spin-slow {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.6; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.1); }
+        }
+
+        .animate-float { animation: float 3s ease-in-out infinite; }
+        .animate-spin-slow { animation: spin-slow 15s linear infinite; }
+        .animate-pulse-glow { animation: pulse-glow 4s ease-in-out infinite; }
+
+        .pop-card { transition: transform 0.2s ease; }
+        .pop-card:active { transform: scale(0.97); }
+
+        .speech-bubble { position: relative; }
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            top: -12px;
+            border-left: 12px solid transparent;
+            border-right: 12px solid transparent;
+            border-bottom: 15px solid #fbb6c4;
+        }
+
+        ::-webkit-scrollbar { display: none; }
+
+        @keyframes driftRight {
+            0% { left: -20%; transform: translateY(0) rotate(0deg); opacity: 0; }
+            15% { opacity: 0.8; }
+            85% { opacity: 0.8; }
+            100% { left: 120%; transform: translateY(-40px) rotate(180deg); opacity: 0; }
+        }
+        @keyframes driftLeft {
+            0% { right: -20%; transform: translateY(0) rotate(0deg); opacity: 0; }
+            15% { opacity: 0.6; }
+            85% { opacity: 0.6; }
+            100% { right: 120%; transform: translateY(50px) rotate(-180deg); opacity: 0; }
+        }
+        .animate-drift-r { animation: driftRight 16s linear infinite; }
+        .animate-drift-l { animation: driftLeft 20s linear infinite; }
+        .animate-drift-r-slow { animation: driftRight 25s linear infinite; animation-delay: -7s; }
+        .animate-drift-l-slow { animation: driftLeft 28s linear infinite; animation-delay: -12s; }
+
+        /* ===== Admin styles ===== */
+        .gallery-img-wrap { position: relative; }
+        .gallery-img-wrap img { width: 100%; height: 100%; object-fit: cover; border-radius: 0.5rem; }
+
+        .edit-fab {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 22px;
+            height: 22px;
+            border-radius: 9999px;
+            background: rgba(255,255,255,0.95);
+            color: #e08f9f;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+            z-index: 30;
+        }
+        body.admin-mode .edit-fab { display: flex; }
+
+        .admin-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            background: #e08f9f;
+            color: #fff;
+            font-family: 'Mitr', sans-serif;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 8px 14px;
+            position: sticky;
+            top: 0;
+            z-index: 40;
+        }
+        body.admin-mode .admin-bar { display: flex; }
+
+        .admin-gear {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            width: 46px;
+            height: 46px;
+            border-radius: 9999px;
+            background: #e08f9f;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 3px 10px rgba(224,143,159,0.5);
+            z-index: 50;
+            border: none;
+            cursor: pointer;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(138,91,101,0.45);
+            z-index: 60;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-sheet {
+            background: #fff;
+            width: 100%;
+            max-width: 430px;
+            border-radius: 24px 24px 0 0;
+            padding: 20px;
+            font-family: 'Mitr', sans-serif;
+            color: #8a5b65;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        .modal-sheet label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: #e08f9f;
+            margin: 12px 0 4px;
+        }
+        .modal-sheet input[type="text"],
+        .modal-sheet input[type="url"],
+        .modal-sheet input[type="password"] {
+            width: 100%;
+            box-sizing: border-box;
+            border: 1.5px solid #fae9d7;
+            border-radius: 12px;
+            padding: 9px 12px;
+            font-family: 'Mitr', sans-serif;
+            font-size: 13px;
+            color: #8a5b65;
+            outline: none;
+        }
+        .modal-sheet input:focus { border-color: #e08f9f; }
+        .modal-actions { display: flex; gap: 8px; margin-top: 18px; }
+        .modal-btn {
+            flex: 1;
+            border: none;
+            border-radius: 12px;
+            padding: 10px;
+            font-family: 'Mitr', sans-serif;
+            font-weight: 600;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .modal-btn.save { background: #e08f9f; color: #fff; }
+        .modal-btn.cancel { background: #fff8f3; color: #e08f9f; }
+        .modal-title { font-weight: 700; font-size: 15px; color: #e08f9f; }
+        .modal-hint { font-size: 10px; color: #fbb6c4; margin-top: 4px; }
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #8a5b65;
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-family: 'Mitr', sans-serif;
+            font-size: 12px;
+            z-index: 70;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            pointer-events: none;
+        }
+        .toast.show { opacity: 1; }
+    </style>
+</head>
+<body class="antialiased font-sans">
+
+    <!-- Toast -->
+    <div id="toast" class="toast">บันทึกแล้ว ✅</div>
+
+    <!-- Mobile Wrapper -->
+    <div id="app-container">
+
+        <!-- Admin bar -->
+        <div class="admin-bar">
+            <span><i class="fa-solid fa-user-shield mr-1"></i> โหมดแอดมิน</span>
+            <button id="btn-logout" class="bg-white/20 px-2 py-1 rounded-full">ออกจากโหมดแอดมิน</button>
+        </div>
+
+        <!-- Background Ethereal Doodles -->
+        <div class="absolute top-12 animate-drift-r text-white text-3xl pointer-events-none z-0"><i class="fa-solid fa-sparkles drop-shadow-md"></i></div>
+        <div class="absolute top-32 animate-drift-l text-p_card_light text-4xl pointer-events-none z-0"><i class="fa-regular fa-snowflake"></i></div>
+        <div class="absolute top-80 animate-drift-r-slow text-p_card_light text-2xl pointer-events-none z-0"><i class="fa-solid fa-certificate"></i></div>
+        <div class="absolute top-[400px] animate-drift-l-slow text-white text-3xl pointer-events-none z-0"><i class="fa-solid fa-wand-magic-sparkles drop-shadow-md"></i></div>
+        <div class="absolute bottom-56 animate-drift-r text-white text-2xl pointer-events-none z-0" style="animation-delay: -4s;"><i class="fa-solid fa-star drop-shadow-md"></i></div>
+        <div class="absolute bottom-20 animate-drift-l text-p_card_light text-3xl pointer-events-none z-0" style="animation-delay: -8s;"><i class="fa-regular fa-gem"></i></div>
+        <div class="absolute top-[250px] animate-drift-r-slow text-white text-2xl pointer-events-none z-0" style="animation-delay: -2s;"><i class="fa-solid fa-cloud"></i></div>
+        <div class="absolute top-[500px] animate-drift-l-slow text-p_card_light text-4xl pointer-events-none z-0" style="animation-delay: -5s;"><i class="fa-solid fa-moon"></i></div>
+        <div class="absolute bottom-32 animate-drift-r text-p_card_main text-3xl pointer-events-none z-0" style="animation-delay: -10s;"><i class="fa-solid fa-heart"></i></div>
+
+        <!-- Main Content -->
+        <main class="px-5 py-8 relative z-10">
+
+            <!-- Header Logo Area -->
+            <div class="text-center mb-6 relative">
+                <h1 class="font-cute text-[2.5rem] font-bold tracking-wider inline-block relative text-white leading-none mt-2">
+                    <span class="text-p_card_dark drop-shadow-[2px_2px_0_#fff]">m</span><span class="text-white drop-shadow-[2px_2px_0_#fbb6c4]">i</span><span class="text-p_card_main drop-shadow-[2px_2px_0_#fff]">o</span><span class="text-white drop-shadow-[2px_2px_0_#fae9d7]">r</span><span class="text-p_card_light drop-shadow-[2px_2px_0_#e08f9f]">i</span> <span class="text-p_card_dark drop-shadow-[2px_2px_0_#fff]">studio</span>
+                </h1>
+                <p class="font-cute text-p_card_dark text-sm mt-1 rotate-[-2deg] opacity-80">ร้านมิ ยินดีต้อนรับค่า ✨</p>
+            </div>
+
+            <!-- Profile Section -->
+            <div class="flex flex-col items-center mb-8">
+                <div class="bg-p_card_main rounded-[24px] p-5 shadow-pop w-full text-white mt-2 relative">
+                    <div class="flex justify-between items-center mb-3">
+                        <h2 class="font-cute text-xl font-bold drop-shadow-sm">Welcome to my shop!</h2>
+                        <a id="link-contact" href="https://www.facebook.com/profile.php?id=61586035258954" target="_blank" class="bg-white text-p_card_dark font-bold font-cute px-3 py-1 rounded-full active:scale-95 transition shadow-sm text-[11px]">
+                            <i class="fa-brands fa-facebook mr-1 text-p_card_main"></i> ติดต่อมิ
+                        </a>
+                    </div>
+                    <div class="text-[13px] space-y-2 text-[#fff3f5] leading-snug font-medium">
+                        <p>ร้านมิรับทำป้ายเริ่มต้น <strong class="text-white text-sm">59.-</strong> รับทำลายน้ำเริ่มต้น <strong class="text-white text-sm">29.-</strong></p>
+                        <p>มีสะสมแต้มด้วยน้า ✨ สั่งงานง่าย บริการเป็นกันเองค่ะ</p>
+                        <div class="bg-white/20 backdrop-blur-sm inline-block px-3 py-1.5 rounded-xl mt-1 text-white text-[11px] border border-white/30">
+                            <i class="fa-solid fa-star mr-1"></i> มีบริการผ่อน/มัดจำ สำหรับราคางานเหมา!
+                        </div>
+                    </div>
+                    <button class="edit-fab" data-edit="link" data-key="contactLink" data-label="ลิงก์ติดต่อ (Facebook)"><i class="fa-solid fa-pen"></i></button>
+                </div>
+            </div>
+            <!-- Menus / Actions -->
+            <div class="space-y-3 mb-6">
+                <div class="bg-white rounded-[20px] p-4 shadow-pop text-p_text border border-p_card_light">
+                    <h3 class="font-cute text-lg font-bold mb-3 text-p_card_dark"><i class="fa-solid fa-cart-shopping text-p_card_main"></i> ขั้นตอนการสั่งงาน</h3>
+                    <ul class="space-y-2.5 text-[12px] font-medium leading-snug">
+                        <li class="flex gap-2">
+                            <span class="bg-p_card_light text-p_card_dark w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 font-cute text-[10px]">1</span>
+                            <p>ดูตัวอย่างงาน บล็อกและตูนของตกแต่งที่ลิงค์ด้านล่างก่อน</p>
+                        </li>
+                        <li class="flex gap-2">
+                            <span class="bg-p_card_light text-p_card_dark w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 font-cute text-[10px]">2</span>
+                            <p>สนใจป้ายไหน ตูนตัวไหน โทนสีอะไร ให้ส่งพาเลทสีให้ทางร้าน และพิมพ์รายละเอียดที่ต้องการใส่ป้ายให้ถ้วนถี่</p>
+                        </li>
+                        <li class="flex gap-2">
+                            <span class="bg-p_card_light text-p_card_dark w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 font-cute text-[10px]">3</span>
+                            <p><strong class="text-p_card_dark">โอนเงินหลังจากบรีฟเสร็จ</strong> (โอน = ลงคิวเริ่มงานเท่านั้นน้า)</p>
+                        </li>
+                        <li class="flex gap-2">
+                            <span class="bg-p_card_light text-p_card_dark w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 font-cute text-[10px]">4</span>
+                            <p>รอร้านส่งเช็คงานภายในเวลาที่กำหนด (ปกติ 4-8 ชั่วโมง)</p>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Check Queue -->
+                <div class="relative">
+                    <a id="link-queue" href="https://docs.google.com/spreadsheets/d/1-FdSIRlWdqaiypReK_ER95wd8PWxHJHZpHq2tXZRt6Q/edit?usp=drivesdk" target="_blank" class="bg-p_card_light text-p_card_dark rounded-[16px] p-3.5 flex items-center justify-between pop-card shadow-pop font-bold font-cute text-sm">
+                        <span><i class="fa-regular fa-calendar-check mr-2"></i> เช็คคิวงานปัจจุบัน</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                    <button class="edit-fab" data-edit="link" data-key="queueLink" data-label="ลิงก์เช็คคิวงาน (Google Sheet)"><i class="fa-solid fa-pen"></i></button>
+                </div>
+
+                <!-- Check Credit -->
+                <div class="relative">
+                    <a id="link-credit" href="https://m.facebook.com/story.php?story_fbid=pfbid0er2KHbEKX3JY4dAzFASuCdBCdLc1dL2pphsCZKX29PSNP9vzWjV7ZEc3tUuPf4kkl&id=61586035258954" target="_blank" class="bg-p_card_dark rounded-[16px] p-3.5 flex items-center justify-between pop-card shadow-pop">
+                        <div class="flex items-center gap-3">
+                            <div class="bg-white w-8 h-8 rounded-full flex items-center justify-center text-p_card_dark text-sm">
+                                <i class="fa-solid fa-heart"></i>
+                            </div>
+                            <h4 class="font-cute text-white font-bold text-sm">เช็คเครดิตร้าน ✨</h4>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-white text-sm"></i>
+                    </a>
+                    <button class="edit-fab" data-edit="link" data-key="creditLink" data-label="ลิงก์เครดิตร้าน (Facebook)"><i class="fa-solid fa-pen"></i></button>
+                </div>
+            </div>
+
+            <!-- Rules Card -->
+            <div class="bg-p_card_light rounded-[24px] p-5 shadow-pop relative overflow-hidden mb-4 border border-white/50">
+                <div class="absolute top-3 right-3 text-white text-3xl opacity-40"><i class="fa-solid fa-clock"></i></div>
+                <div class="inline-block bg-white text-p_card_dark font-cute font-bold px-3 py-0.5 rounded-full mb-3 text-[11px] shadow-sm">
+                    เงื่อนไข & เวลาการทำงาน ⏰
+                </div>
+                <h3 class="text-p_card_dark font-bold mb-3 text-[15px] leading-tight">โอนเงิน = ลงคิวเริ่มงาน 💸</h3>
+                <div class="space-y-2 text-[12px] text-p_text relative z-10">
+                    <p class="bg-white/60 p-2 rounded-lg backdrop-blur-sm"><strong class="text-p_card_dark">1. ระยะเวลารองาน:</strong> ปกติรองาน 4-8 ชั่วโมง (ขึ้นอยู่กับคิวของวันนั้นๆ)</p>
+                    <p class="bg-white/60 p-2 rounded-lg backdrop-blur-sm"><strong class="text-p_card_dark">2. งานเร่ง:</strong> คิดเพิ่ม *2 ของราคางานนั้นๆ</p>
+                    <p class="bg-white/60 p-2 rounded-lg backdrop-blur-sm"><strong class="text-p_card_dark">3. ผ่อน / มัดจำ:</strong> สำหรับงานราคาสูง/งานเหมา สามารถสอบถามก่อนได้ค่ะ</p>
+                </div>
+            </div>
+
+            <!-- Briefing Tip -->
+            <div class="bg-white rounded-[24px] p-4 shadow-pop text-p_text relative overflow-hidden mb-6 border border-p_card_light">
+                <div class="inline-block bg-p_card_light text-p_card_dark font-cute font-bold px-3 py-0.5 rounded-full mb-2 text-[11px]">
+                    <i class="fa-solid fa-pen-fancy mr-1"></i> ข้อควรระวังในการบรีฟ
+                </div>
+                <div class="text-[12px] font-medium relative z-10 space-y-2 mt-1">
+                    <p>ลูกค้าพิมพ์รายละเอียดอะไรมาจะได้งานแบบนั้นนะคะ</p>
+                    <div class="bg-p_bg p-2.5 rounded-xl border border-p_card_light shadow-sm">
+                        <h4 class="font-bold text-p_card_dark text-[11px] mb-0.5"><i class="fa-solid fa-triangle-exclamation"></i> สำคัญมาก!</h4>
+                        <p class="text-[11px] leading-tight">หากต้องการอะไรแบบไหน รบกวนพิมพ์ให้รายละเอียดถ้วนถี่และ <strong class="text-p_card_dark underline">เช็คความถูกต้องก่อนส่งน้า</strong></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gallery -->
+            <div class="mb-4">
+                <div class="inline-block bg-white text-p_card_dark font-cute font-bold px-4 py-1.5 rounded-full mb-4 text-sm shadow-pop transform -rotate-1 border border-p_card_light">
+                    Galería (รายการงานที่รับทำ)
+                </div>
+
+                <div id="gallery-grid" class="grid grid-cols-3 gap-2.5">
+                    <!-- gallery items injected by JS -->
+                </div>
+            </div>
+
+            <!-- Extra Block Link Button -->
+            <div class="mt-4 mb-3 relative">
+                <a id="link-blockdrive" href="https://drive.google.com/drive/folders/1DrbeXs69UWEV-7M1MyYU0feF4Ss5QKyD" target="_blank" class="bg-white border-2 border-p_card_light rounded-[20px] p-3 flex items-center gap-3 pop-card shadow-pop">
+                    <div class="bg-p_card_light text-p_card_dark w-10 h-10 rounded-full flex items-center justify-center text-xl flex-shrink-0">
+                        <i class="fa-solid fa-cubes"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-cute font-bold text-[15px] text-p_card_dark leading-tight">เลือกบล็อคเพิ่มเติม</h3>
+                        <p class="text-[10px] text-p_text">คลิกเพื่อดูใน Google Drive</p>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Choose Toons Button -->
+            <div class="mt-3 mb-4 relative">
+                <a id="link-toondrive" href="https://drive.google.com/drive/folders/1w4i7tAcvXdWSPWB0gS5XiRjlO_4qGyAb" target="_blank" class="bg-white border-2 border-p_card_main rounded-[20px] p-3 flex items-center gap-3 pop-card shadow-pop">
+                    <div class="bg-p_card_main text-white w-10 h-10 rounded-full flex items-center justify-center text-xl flex-shrink-0">
+                        <i class="fa-solid fa-folder-open"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-cute font-bold text-[15px] text-p_card_dark leading-tight">เลือกตูน & ของตกแต่ง</h3>
+                        <p class="text-[10px] text-p_text">คลิกเพื่อดูใน Google Drive</p>
+                    </div>
+                </a>
+                <button class="edit-fab" data-edit="link" data-key="toonDriveLink" data-label="ลิงก์โฟลเดอร์เลือกตูน (Drive)"><i class="fa-solid fa-pen"></i></button>
+            </div>
+
+            <!-- Footer -->
+            <footer class="text-center py-4 border-t border-p_card_light mt-4 text-xs text-p_text font-cute">
+                <p>สอบถามเพิ่มเติมทักแชทได้เลยค่า ยินดีให้บริการ 🌸</p>
+                <p class="text-[9px] mt-1 opacity-60">miori studio &copy; 2024</p>
+            </footer>
+
+        </main>
+    </div> <!-- End Mobile Wrapper -->
+
+    <!-- Admin gear button -->
+    <button id="admin-gear" class="admin-gear" title="เข้าสู่โหมดแอดมิน">
+        <i class="fa-solid fa-gear"></i>
+    </button>
+
+    <!-- Login Modal -->
+    <div id="modal-login" class="modal-overlay">
+        <div class="modal-sheet">
+            <p class="modal-title"><i class="fa-solid fa-lock mr-1"></i> เข้าสู่โหมดแอดมิน</p>
+            <label>รหัสผ่าน</label>
+            <input type="password" id="admin-password-input" placeholder="กรอกรหัสผ่านแอดมิน">
+            <p id="login-error" class="modal-hint" style="color:#d9737a; display:none;">รหัสผ่านไม่ถูกต้อง</p>
+            <div class="modal-actions">
+                <button class="modal-btn cancel" id="btn-login-cancel">ยกเลิก</button>
+                <button class="modal-btn save" id="btn-login-submit">เข้าสู่ระบบ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="modal-edit" class="modal-overlay">
+        <div class="modal-sheet">
+            <p class="modal-title" id="edit-modal-title">แก้ไข</p>
+
+            <div id="edit-field-link">
+                <label id="edit-link-label">ลิงก์ URL</label>
+                <input type="url" id="edit-link-input" placeholder="https://...">
+            </div>
+
+            <div id="edit-field-gallery" style="display:none;">
+                <label>ชื่อรายการ</label>
+                <input type="text" id="edit-title-input" placeholder="ชื่อรายการ">
+
+                <label>ลิงก์เมื่อกดรูป (โฟลเดอร์ผลงาน)</label>
+                <input type="url" id="edit-gallery-link-input" placeholder="https://...">
+
+                <label>อัปโหลดรูปภาพจากเครื่อง</label>
+                <input type="file" id="edit-image-file" accept="image/*">
+                <p class="modal-hint">แนะนำให้ใช้ไฟล์ขนาดเล็ก (ไม่เกิน ~1MB) เพื่อความเร็วในการโหลด</p>
+
+                <label>หรือใส่ลิงก์รูปภาพ (URL)</label>
+                <input type="url" id="edit-image-url-input" placeholder="https://...">
+                <p class="modal-hint">ใส่อย่างใดอย่างหนึ่ง ถ้าใส่ทั้งคู่จะใช้ไฟล์ที่อัปโหลดก่อน</p>
+
+                <div id="edit-image-preview" style="margin-top:10px;"></div>
+            </div>
+
+            <div class="modal-actions">
+                <button class="modal-btn cancel" id="btn-edit-cancel">ยกเลิก</button>
+                <button class="modal-btn save" id="btn-edit-save">บันทึก</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ====== Admin config ======
+        const ADMIN_PASSWORD = "paper1234";
+        const STORAGE_KEY = "shop-config";
+
+        const defaultConfig = {
+            contactLink: "https://www.facebook.com/profile.php?id=61586035258954",
+            queueLink: "https://docs.google.com/spreadsheets/d/1-FdSIRlWdqaiypReK_ER95wd8PWxHJHZpHq2tXZRt6Q/edit?usp=drivesdk",
+            creditLink: "https://m.facebook.com/story.php?story_fbid=pfbid0er2KHbEKX3JY4dAzFASuCdBCdLc1dL2pphsCZKX29PSNP9vzWjV7ZEc3tUuPf4kkl&id=61586035258954",
+            toonDriveLink: "https://drive.google.com/drive/folders/1w4i7tAcvXdWSPWB0gS5XiRjlO_4qGyAb",
+            gallery: [
+                { title: "แนวแฟรี่เทล 89.-", link: "https://drive.google.com/drive/folders/1wVEoPH3lRjf0TdAi-NZPddQ5QYRO0_DD", icon: "fa-solid fa-wand-magic-sparkles", imageUrl: "", bg: "bg-white", iconBg: "bg-p_card_light", iconColor: "text-p_card_dark", textColor: "text-p_card_dark" },
+                { title: "แนวเมฆปุ๊กปิ๊ก v.2 69.-", link: "https://drive.google.com/drive/folders/1wVEoPH3lRjf0TdAi-NZPddQ5QYRO0_DD", icon: "fa-solid fa-cloud", imageUrl: "", bg: "bg-p_card_light", iconBg: "bg-white/50", iconColor: "text-p_card_dark", textColor: "text-p_card_dark" },
+                { title: "ความฝันชั่วนิรัน 69.-", link: "https://drive.google.com/drive/folders/1wVEoPH3lRjf0TdAi-NZPddQ5QYRO0_DD", icon: "fa-solid fa-moon", imageUrl: "", bg: "bg-p_card_main", iconBg: "bg-white/30", iconColor: "text-white", textColor: "text-white" },
+                { title: "แนวหมอกแห่งความฝัน 79.-", link: "https://drive.google.com/drive/folders/1wVEoPH3lRjf0TdAi-NZPddQ5QYRO0_DD", icon: "fa-solid fa-smog", imageUrl: "", bg: "bg-p_card_dark", iconBg: "bg-white/20", iconColor: "text-white", textColor: "text-white" },
+                { title: "แนวกระดาษ 59.-", link: "https://drive.google.com/drive/folders/1wVEoPH3lRjf0TdAi-NZPddQ5QYRO0_DD", icon: "fa-solid fa-note-sticky", imageUrl: "", bg: "bg-white", iconBg: "bg-p_card_main", iconColor: "text-white", textColor: "text-p_card_dark" },
+                { title: "แนวเฮด/น่ารัก 59.-", link: "https://drive.google.com/drive/folders/1wVEoPH3lRjf0TdAi-NZPddQ5QYRO0_DD", icon: "fa-solid fa-heart", imageUrl: "", bg: "bg-p_card_light", iconBg: "bg-white/50", iconColor: "text-p_card_dark", textColor: "text-p_card_dark" }
+            ]
+        };
+
+        let config = JSON.parse(JSON.stringify(defaultConfig));
+        let adminMode = false;
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg || 'บันทึกแล้ว ✅';
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 1800);
+        }
+
+        function loadConfig() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    config = Object.assign({}, defaultConfig, parsed);
+                    if (!Array.isArray(config.gallery) || config.gallery.length !== 6) {
+                        config.gallery = defaultConfig.gallery;
+                    }
+                }
+            } catch (e) {
+                config = JSON.parse(JSON.stringify(defaultConfig));
+            }
+            applyConfig();
+        }
+
+        function persistConfig() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+                showToast('บันทึกแล้ว ✅');
+            } catch (e) {
+                showToast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้งนะคะ');
+            }
+        }
+
+        function applyConfig() {
+            document.getElementById('link-contact').href = config.contactLink;
+            document.getElementById('link-queue').href = config.queueLink;
+            document.getElementById('link-credit').href = config.creditLink;
+            document.getElementById('link-toondrive').href = config.toonDriveLink;
+            renderGallery();
+        }
+
+        function renderGallery() {
+            const grid = document.getElementById('gallery-grid');
+            grid.innerHTML = '';
+            config.gallery.forEach((item, i) => {
+                const a = document.createElement('a');
+                a.href = item.link;
+                a.target = '_blank';
+                a.className = `${item.bg} rounded-[16px] p-2 text-center pop-card shadow-pop flex flex-col h-full border-2 border-dashed border-p_card_light relative`;
+
+                const imgWrap = document.createElement('div');
+                imgWrap.className = `${item.iconBg} rounded-lg aspect-square mb-1.5 flex items-center justify-center text-2xl ${item.iconColor} gallery-img-wrap overflow-hidden`;
+                if (item.imageUrl) {
+                    const img = document.createElement('img');
+                    img.src = item.imageUrl;
+                    img.alt = item.title;
+                    imgWrap.appendChild(img);
+                } else {
+                    const icon = document.createElement('i');
+                    icon.className = item.icon + ' drop-shadow-sm';
+                    imgWrap.appendChild(icon);
+                }
+
+                const h4 = document.createElement('h4');
+                h4.className = `font-cute font-bold ${item.textColor} text-[10px] leading-tight mb-1`;
+                h4.textContent = item.title;
+
+                const p = document.createElement('p');
+                p.className = 'text-[8px] mt-auto bg-white/70 rounded-full py-0.5 font-bold text-p_text';
+                p.textContent = 'ดูผลงาน';
+
+                const editBtn = document.createElement('button');
+                editBtn.className = 'edit-fab';
+                editBtn.dataset.edit = 'gallery';
+                editBtn.dataset.index = i;
+                editBtn.innerHTML = '<i class="fa-solid fa-pen"></i>';
+                editBtn.addEventListener('click', (ev) => {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    openGalleryEdit(i);
+                });
+
+                a.appendChild(imgWrap);
+                a.appendChild(h4);
+                a.appendChild(p);
+                a.appendChild(editBtn);
+                grid.appendChild(a);
+            });
+        }
+
+        // ====== Admin login ======
+        const gearBtn = document.getElementById('admin-gear');
+        const loginModal = document.getElementById('modal-login');
+        const loginInput = document.getElementById('admin-password-input');
+        const loginError = document.getElementById('login-error');
+
+        gearBtn.addEventListener('click', () => {
+            loginInput.value = '';
+            loginError.style.display = 'none';
+            loginModal.classList.add('open');
+        });
+        document.getElementById('btn-login-cancel').addEventListener('click', () => {
+            loginModal.classList.remove('open');
+        });
+        document.getElementById('btn-login-submit').addEventListener('click', () => {
+            if (loginInput.value === ADMIN_PASSWORD) {
+                adminMode = true;
+                document.body.classList.add('admin-mode');
+                gearBtn.style.display = 'none';
+                loginModal.classList.remove('open');
+                showToast('เข้าสู่โหมดแอดมินแล้ว');
+            } else {
+                loginError.style.display = 'block';
+            }
+        });
+        document.getElementById('btn-logout').addEventListener('click', () => {
+            adminMode = false;
+            document.body.classList.remove('admin-mode');
+            gearBtn.style.display = 'flex';
+        });
+
+        // ====== Link edit ======
+        const editModal = document.getElementById('modal-edit');
+        const editTitle = document.getElementById('edit-modal-title');
+        const fieldLink = document.getElementById('edit-field-link');
+        const fieldGallery = document.getElementById('edit-field-gallery');
+        const linkLabel = document.getElementById('edit-link-label');
+        const linkInput = document.getElementById('edit-link-input');
+
+        let currentEditType = null;
+        let currentEditKey = null;
+        let currentEditIndex = null;
+
+        document.querySelectorAll('[data-edit="link"]').forEach(btn => {
+            btn.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                openLinkEdit(btn.dataset.key, btn.dataset.label);
+            });
+        });
+
+        function openLinkEdit(key, label) {
+            currentEditType = 'link';
+            currentEditKey = key;
+            editTitle.textContent = 'แก้ไข ' + label;
+            fieldLink.style.display = 'block';
+            fieldGallery.style.display = 'none';
+            linkLabel.textContent = label;
+            linkInput.value = config[key] || '';
+            editModal.classList.add('open');
+        }
+
+        const titleInput = document.getElementById('edit-title-input');
+        const galleryLinkInput = document.getElementById('edit-gallery-link-input');
+        const imageFileInput = document.getElementById('edit-image-file');
+        const imageUrlInput = document.getElementById('edit-image-url-input');
+        const imagePreview = document.getElementById('edit-image-preview');
+        let pendingImageDataUrl = null;
+
+        function openGalleryEdit(index) {
+            currentEditType = 'gallery';
+            currentEditIndex = index;
+            const item = config.gallery[index];
+            editTitle.textContent = 'แก้ไขรูปในแกลเลอรี';
+            fieldLink.style.display = 'none';
+            fieldGallery.style.display = 'block';
+            titleInput.value = item.title;
+            galleryLinkInput.value = item.link;
+            imageUrlInput.value = item.imageUrl && !item.imageUrl.startsWith('data:') ? item.imageUrl : '';
+            pendingImageDataUrl = item.imageUrl && item.imageUrl.startsWith('data:') ? item.imageUrl : null;
+            imageFileInput.value = '';
+            renderPreview(item.imageUrl);
+            editModal.classList.add('open');
+        }
+
+        function renderPreview(src) {
+            imagePreview.innerHTML = '';
+            if (src) {
+                const img = document.createElement('img');
+                img.src = src;
+                img.style.width = '72px';
+                img.style.height = '72px';
+                img.style.objectFit = 'cover';
+                img.style.borderRadius = '10px';
+                imagePreview.appendChild(img);
+            }
+        }
+
+        imageFileInput.addEventListener('change', () => {
+            const file = imageFileInput.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                pendingImageDataUrl = reader.result;
+                renderPreview(pendingImageDataUrl);
+            };
+            reader.readAsDataURL(file);
+        });
+
+        imageUrlInput.addEventListener('input', () => {
+            if (imageUrlInput.value) {
+                pendingImageDataUrl = null;
+                renderPreview(imageUrlInput.value);
+            }
+        });
+
+        document.getElementById('btn-edit-cancel').addEventListener('click', () => {
+            editModal.classList.remove('open');
+        });
+
+        document.getElementById('btn-edit-save').addEventListener('click', () => {
+            if (currentEditType === 'link') {
+                if (linkInput.value.trim()) {
+                    config[currentEditKey] = linkInput.value.trim();
+                }
+            } else if (currentEditType === 'gallery') {
+                const item = config.gallery[currentEditIndex];
+                item.title = titleInput.value.trim() || item.title;
+                item.link = galleryLinkInput.value.trim() || item.link;
+                if (pendingImageDataUrl) {
+                    item.imageUrl = pendingImageDataUrl;
+                } else if (imageUrlInput.value.trim()) {
+                    item.imageUrl = imageUrlInput.value.trim();
+                }
+            }
+            applyConfig();
+            editModal.classList.remove('open');
+            persistConfig();
+        });
+
+        loadConfig();
+    </script>
+
+</body>
+</html>
